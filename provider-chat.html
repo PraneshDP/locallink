@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provider Dashboard - LocalLink</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #10B981; /* Emerald green for provider theme */
+            --primary-hover-color: #059669;
+            --text-color: #1f2937;
+            --bg-color: #f0fdfa; /* Light aqua background */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            overflow-y: scroll; /* Ensures page scrolls if content exceeds height */
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .modal {
+            transition: all 0.3s ease-in-out;
+            visibility: hidden;
+            opacity: 0;
+            z-index: 50;
+        }
+        .modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="p-6 md:p-10">
+
+    <script>
+        const API_URL = 'http://localhost/locallink/api.php';
+        // Retrieve the logged-in provider data from local storage
+        let loggedInProvider = JSON.parse(localStorage.getItem('loggedInProvider'));
+        let chatPollingInterval;
+        let currentChatRecipient = null;
+        
+        // --- DOM Elements ---
+        const providerNameDisplay = document.getElementById('providerNameDisplay');
+        const bookingsList = document.getElementById('bookingsList');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+
+        // Chat Modal Elements
+        const chatModal = document.getElementById('chatModal');
+        const chatHeader = document.getElementById('chatHeader');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const chatForm = document.getElementById('chatForm');
+        const closeChatModalButton = document.getElementById('closeChatModalButton');
+        const messageBox = document.getElementById('messageBox');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageText = document.getElementById('messageText');
+        const closeMessageBoxButton = document.getElementById('closeMessageBoxButton');
+
+        
+        // --- Helper Functions ---
+
+        /**
+         * Displays a custom message box.
+         */
+        function showMessage(title, text) {
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            messageBox.classList.add('show');
+        }
+
+        /**
+         * Closes the chat modal and stops polling.
+         */
+        function closeChatModal() {
+            chatModal.classList.remove('show');
+            clearInterval(chatPollingInterval);
+            currentChatRecipient = null;
+        }
+
+        /**
+         * Renders the provider's business name and profile link.
+         */
+        function renderProviderInfo() {
+            if (!loggedInProvider || !loggedInProvider.provider_id) {
+                // If not logged in, redirect to home page
+                window.location.href = 'home.html';
+                return;
+            }
+            providerNameDisplay.textContent = loggedInProvider.business_name;
+            document.getElementById('welcomeMessage').textContent = `Welcome back, ${loggedInProvider.business_name}!`;
+            document.getElementById('serviceCategory').textContent = `Service: ${loggedInProvider.service_category}`;
+            document.getElementById('providerRating').innerHTML = `★ ${parseFloat(loggedInProvider.rating || 0).toFixed(1)} (${loggedInProvider.ratingCount || 0})`;
+            updateVerificationBadge();
+        }
+
+        /**
+         * Updates the verification status badge on the dashboard.
+         */
+        function updateVerificationBadge() {
+            const badge = document.getElementById('verificationStatusBadge');
+            if (!loggedInProvider) return;
+
+            const status = loggedInProvider.verification_status;
+            let className = 'bg-gray-200 text-gray-700';
+            let text = `Status: ${status.charAt(0).toUpperCase() + status.slice(1)}`;
+
+            switch (status) {
+                case 'verified':
+                    className = 'bg-green-100 text-green-700 border border-green-400';
+                    text = 'Account: Verified ✅ (Visible to customers)';
+                    break;
+                case 'pending':
+                    className = 'bg-yellow-100 text-yellow-700 border border-yellow-400';
+                    text = 'Status: Pending Review ⏳';
+                    break;
+                case 'denied':
+                case 'blocked':
+                    className = 'bg-red-100 text-red-700 border border-red-400';
+                    text = 'Account: Blocked/Denied 🚫 (Contact Admin)';
+                    break;
+            }
+            
+            badge.className = `inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold mt-2 ${className}`;
+            badge.textContent = text;
+        }
+
+
+        /**
+         * Fetches and renders all bookings for the logged-in provider.
+         */
+        async function fetchAndRenderBookings() {
+            if (!loggedInProvider) return;
+            loadingSpinner.classList.add('show');
+            bookingsList.innerHTML = '<p class="text-center text-gray-500 py-4">Loading bookings...</p>';
+            
+            try {
+                // Fetch bookings using the provider_id
+                const response = await fetch(`${API_URL}/bookings?providerId=${loggedInProvider.provider_id}`);
+                const contentType = response.headers.get("content-type");
+
+                if (response.ok && contentType && contentType.includes("application/json")) {
+                    const bookings = await response.json();
+                    
+                    bookingsList.innerHTML = '';
+                    if (bookings.length === 0) {
+                        bookingsList.innerHTML = '<p class="text-center text-gray-500 py-4 col-span-full">No new bookings found.</p>';
+                    } else {
+                        bookings.forEach(booking => {
+                            let statusColor = '';
+                            let actionButtons = '';
+                            
+                            switch (booking.status) {
+                                case 'pending':
+                                    statusColor = 'bg-yellow-100 text-yellow-700';
+                                    actionButtons = `
+                                        <div class="flex space-x-2 mt-3">
+                                            <button onclick="handleProviderAction('accepted', '${booking.id}')" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-3 rounded-lg text-sm transition">Accept</button>
+                                            <button onclick="handleProviderAction('denied', '${booking.id}')" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-3 rounded-lg text-sm transition">Deny</button>
+                                        </div>
+                                    `;
+                                    break;
+                                case 'accepted':
+                                    statusColor = 'bg-green-100 text-green-700';
+                                    break;
+                                case 'denied':
+                                    statusColor = 'bg-red-100 text-red-700';
+                                    break;
+                            }
+
+                            const listItem = document.createElement('li');
+                            listItem.className = 'bg-white p-4 rounded-xl shadow-lg border border-gray-200';
+                            listItem.innerHTML = `
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="font-bold text-gray-800 text-lg">Customer: ${booking.customerName || 'User ID ' + booking.userId}</p>
+                                        <p class="text-gray-600 text-sm">On: ${booking.date} at ${booking.time}</p>
+                                        <p class="text-gray-600 text-sm mt-1 flex items-center"><i class="fas fa-map-marker-alt mr-2 text-blue-500"></i> ${booking.customerAddress}</p>
+                                    </div>
+                                    <span class="py-1 px-3 rounded-full font-semibold text-xs ${statusColor}">
+                                        ${booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                                    </span>
+                                </div>
+                                ${actionButtons}
+                                <button onclick="handleChat(${booking.userId}, 'Customer ${booking.userId}', 'provider')" class="w-full mt-3 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300">
+                                    <i class="fas fa-comment-dots mr-2"></i> Chat with Customer
+                                </button>
+                            `;
+                            bookingsList.appendChild(listItem);
+                        });
+                    }
+                } else {
+                    const errorText = await response.text();
+                    console.error("API Error Response:", errorText);
+                    throw new Error("Invalid response from API. Check server logs.");
+                }
+            } catch (error) {
+                console.error('Failed to fetch bookings:', error);
+                bookingsList.innerHTML = `<p class="text-center text-red-500 py-4">Error loading bookings: ${error.message}</p>`;
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        
+        /**
+         * Handles a provider's action on a booking (accept or deny).
+         * This function needs to be global.
+         */
+        window.handleProviderAction = async function(action, bookingId) {
+            loadingSpinner.classList.add('show');
+            try {
+                const response = await fetch(`${API_URL}/bookings/${bookingId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: action }),
+                });
+
+                if (response.ok) {
+                    fetchAndRenderBookings(); 
+                } else {
+                    const errorData = await response.json();
+                    showMessage('Update Failed', errorData.message || 'Failed to update booking status.');
+                }
+            } catch (error) {
+                console.error('Booking status update error:', error);
+                showMessage('Error', 'Could not update booking status.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        
+        // --- Chat Functions (Needs to be defined here for global access) ---
+        
+        /**
+         * Opens the chat modal and starts polling for messages.
+         */
+        window.handleChat = async function(recipientId, recipientName, senderType) {
+            let senderId = loggedInProvider.provider_id; 
+            let receiverId = recipientId;
+            let chatHeaderName = recipientName;
+            
+            currentChatRecipient = { id: receiverId, name: chatHeaderName };
+            chatHeader.textContent = `Chat with ${chatHeaderName}`;
+            chatMessages.innerHTML = '';
+            chatModal.classList.add('show');
+            
+            // Set attributes for form submission and message fetching
+            chatForm.setAttribute('data-sender-type', senderType);
+            chatForm.setAttribute('data-sender-id', senderId);
+            chatForm.setAttribute('data-receiver-id', receiverId);
+            
+            if (chatPollingInterval) {
+                clearInterval(chatPollingInterval);
+            }
+            chatPollingInterval = setInterval(fetchChatMessages, 2000);
+            
+            fetchChatMessages();
+        }
+        
+        async function fetchChatMessages() {
+            if (!currentChatRecipient) return;
+            
+            const userId = chatForm.getAttribute('data-receiver-id'); 
+            const providerId = chatForm.getAttribute('data-sender-id');
+
+            const url = `${API_URL}/chat?userId=${userId}&providerId=${providerId}`;
+            
+            try {
+                const response = await fetch(url);
+                const contentType = response.headers.get("content-type");
+                
+                if (response.ok && contentType && contentType.includes("application/json")) {
+                    const messages = await response.json();
+                    
+                    // Optimization: Only refresh if new messages arrived
+                    if (messages.length !== chatMessages.children.length) { 
+                        chatMessages.innerHTML = ''; 
+                        messages.forEach(msg => {
+                            const messageElement = document.createElement('div');
+                            const isMyMessage = msg.sender_type === 'provider';
+                            
+                            let alignmentClass = isMyMessage 
+                                ? 'self-end bg-blue-500 text-white rounded-tr-none ml-auto'
+                                : 'self-start bg-gray-200 text-gray-800 rounded-tl-none mr-auto';
+                            
+                            let senderName = isMyMessage ? loggedInProvider.business_name : currentChatRecipient.name;
+                            
+                            messageElement.className = `max-w-[70%] p-3 rounded-xl shadow-sm ${alignmentClass} relative flex flex-col`;
+                            messageElement.innerHTML = `
+                                <p class="font-bold text-sm mb-1">${senderName}</p>
+                                <p>${msg.message}</p>
+                                <div class="absolute bottom-1 right-2 flex items-center space-x-1 text-xs text-gray-400">
+                                   <span class="ml-2">${new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                </div>
+                            `;
+                            chatMessages.appendChild(messageElement);
+                        });
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }
+                } 
+            } catch (error) {
+                console.error('Failed to fetch chat messages:', error);
+            }
+        }
+        
+        async function sendMessage(event) {
+            event.preventDefault();
+            const messageText = chatInput.value.trim();
+            if (!messageText) return;
+
+            const senderType = chatForm.getAttribute('data-sender-type');
+            const senderId = chatForm.getAttribute('data-sender-id');
+            const receiverId = chatForm.getAttribute('data-receiver-id');
+
+            const newMessage = {
+                sender_id: senderId,
+                receiver_id: receiverId,
+                message: messageText,
+                sender_type: senderType,
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newMessage),
+                });
+
+                if (response.ok) {
+                    chatInput.value = '';
+                    fetchChatMessages(); 
+                } else {
+                    showMessage('Chat Error', 'Failed to send message.');
+                }
+            } catch (error) {
+                console.error('Send message error:', error);
+            }
+        }
+
+        // --- Initialization and Event Listeners ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderProviderInfo();
+            fetchAndRenderBookings();
+
+            document.getElementById('logoutButton').addEventListener('click', () => {
+                localStorage.removeItem('loggedInProvider');
+                window.location.href = 'home.html';
+            });
+            
+            // Modal close listeners
+            closeChatModalButton.addEventListener('click', closeChatModal);
+            closeMessageBoxButton.addEventListener('click', () => messageBox.classList.remove('show'));
+            chatForm.addEventListener('submit', sendMessage);
+        });
+
+    </script>
+    
+    <div class="container mx-auto">
+        <nav class="flex justify-between items-center py-4 mb-10 border-b border-gray-200">
+            <div>
+                <a href="home.html" class="text-2xl font-bold text-gray-800 font-poppins">Local Link (Provider)</a>
+            </div>
+            <div class="space-x-4 flex items-center">
+                <span id="providerNameDisplay" class="text-gray-700 font-medium text-lg">Loading...</span>
+                <button id="logoutButton" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    Logout
+                </button>
+            </div>
+        </nav>
+
+        <header class="text-center mb-12 p-8 bg-white rounded-xl shadow-lg border-t-4 border-green-500">
+            <h1 id="welcomeMessage" class="text-4xl font-bold text-gray-800 mb-2 font-poppins"></h1>
+            
+            <span id="verificationStatusBadge" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold mt-2"></span>
+            
+            <p id="serviceCategory" class="text-green-600 text-xl font-medium mb-1"></p>
+            <p class="text-gray-500"><span class="font-semibold" id="providerRating"></span> Avg. Rating</p>
+        </header>
+
+        <section id="bookingsContainer" class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-700 mb-6 flex items-center">
+                <i class="fas fa-calendar-check mr-3 text-green-500"></i> Incoming Bookings
+            </h2>
+            <div id="bookingsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+        </section>
+        
+        <div id="loadingSpinner" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-green-500"></div>
+        </div>
+
+        <div id="messageBox" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm fade-in text-center">
+                <h3 id="messageTitle" class="text-xl font-bold text-gray-800 mb-4"></h3>
+                <p id="messageText" class="text-gray-600 mb-6"></p>
+                <button id="closeMessageBoxButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                    Close
+                </button>
+            </div>
+        </div>
+
+        <div id="chatModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in flex flex-col h-full max-h-[80vh]">
+                <div class="flex justify-between items-center mb-4 border-b pb-2">
+                    <h2 id="chatHeader" class="text-2xl font-bold text-gray-800"></h2>
+                    <button id="closeChatModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <div id="chatMessages" class="flex-1 overflow-y-auto space-y-4 p-4 bg-gray-50 rounded-lg mb-4 flex flex-col">
+                    </div>
+                <form id="chatForm" class="flex">
+                    <input type="text" id="chatInput" placeholder="Type your message..." class="flex-1 p-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-r-lg transition duration-300">
+                        Send
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

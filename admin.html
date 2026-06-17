@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Provider Verification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #ef4444; /* Red for Admin theme */
+            --primary-hover-color: #dc2626;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fef2f2; /* Light red background */
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .modal {
+            transition: all 0.3s ease-in-out;
+            visibility: hidden;
+            opacity: 0;
+            z-index: 50;
+        }
+        .modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-10">
+    <div class="container mx-auto">
+        <nav class="flex justify-between items-center py-4 mb-10 border-b border-gray-300">
+            <div>
+                <a href="#" class="text-2xl font-bold text-red-600 font-poppins">Local Link Admin Panel</a>
+            </div>
+            <div class="space-x-4">
+                <a href="home.html" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-6 rounded-full transition duration-300">
+                    Go to User Site
+                </a>
+            </div>
+        </nav>
+        <header class="text-center mb-12 p-8 bg-white rounded-xl shadow-lg border-t-4 border-red-500">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2 font-poppins">Provider Verification Center</h1>
+            <p class="text-gray-500">Review and verify provider profiles before they appear in customer search results.</p>
+        </header>
+        <section id="verificationContainer">
+            <h2 class="text-3xl font-bold text-gray-700 mb-6 flex items-center">
+                <i class="fas fa-user-shield mr-3 text-red-500"></i> Providers Awaiting Review
+            </h2>
+            <div id="providersList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <p class="col-span-full text-center text-gray-500 py-10" id="loadingMessage">Loading providers...</p>
+            </div>
+        </section>
+        <div id="reviewModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-lg fade-in max-h-[90vh] overflow-y-auto"> 
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Review Provider: <span id="reviewName"></span></h2>
+                    <button id="closeReviewModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>  
+                <div class="flex flex-col items-center text-center">
+                    <img id="reviewImage" src="" alt="Provider Image" class="w-32 h-32 rounded-full mb-4 object-cover border-4 border-red-100">
+                    <p id="reviewProfession" class="text-blue-600 text-xl font-medium mb-2"></p>
+                </div>
+                <div class="space-y-3 text-left w-full mt-6 p-4 border rounded-lg bg-gray-50">
+                    <h3 class="text-lg font-bold text-red-600 border-b pb-1 mb-2">Verification Details</h3>
+                    <div class="flex justify-between text-gray-700">
+                        <span class="font-semibold">PAN Number:</span>
+                        <span id="reviewPanNumber" class="font-mono"></span>
+                    </div>
+                    <div class="flex justify-between text-gray-700">
+                        <span class="font-semibold">Email:</span>
+                        <span id="reviewEmail"></span>
+                    </div>
+                    <div class="flex justify-between text-gray-700">
+                        <span class="font-semibold">Phone:</span>
+                        <span id="reviewContact"></span>
+                    </div>
+                    <div class="flex justify-between text-gray-700">
+                        <span class="font-semibold">Status:</span>
+                        <span id="reviewStatus" class="font-bold"></span>
+                    </div>
+                </div>               
+                <div class="text-gray-700 pt-4 mt-4 border-t border-gray-200">
+                    <span class="font-semibold block mb-1">Service Description:</span>
+                    <p id="reviewDescription" class="text-sm text-gray-600"></p>
+                </div>
+                <div class="mt-8 flex space-x-4">
+                    <button id="approveButton" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300">
+                        <i class="fas fa-check-circle mr-2"></i> Approve & Verify
+                    </button>
+                    <button id="denyButton" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300">
+                        <i class="fas fa-times-circle mr-2"></i> Deny
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="loadingSpinner" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-red-500"></div>
+        </div>
+        <div id="messageBox" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm fade-in text-center">
+                <h3 id="messageTitle" class="text-xl font-bold text-gray-800 mb-4"></h3>
+                <p id="messageText" class="text-gray-600 mb-6"></p>
+                <button id="closeMessageBoxButton" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_URL = 'http://localhost/locallink/api.php';
+        let currentReviewProviderId = null;
+        const providersList = document.getElementById('providersList');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const loadingMessage = document.getElementById('loadingMessage');
+        const reviewModal = document.getElementById('reviewModal');
+        const closeReviewModalButton = document.getElementById('closeReviewModalButton');
+        const approveButton = document.getElementById('approveButton');
+        const denyButton = document.getElementById('denyButton');
+        const messageBox = document.getElementById('messageBox');
+        const closeMessageBoxButton = document.getElementById('closeMessageBoxButton');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageText = document.getElementById('messageText');
+        function showMessage(title, text) {
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            messageBox.classList.add('show');
+        }
+        function getStatusClass(status) {
+            switch (status) {
+                case 'verified': return 'bg-green-100 text-green-700';
+                case 'denied': return 'bg-red-100 text-red-700';
+                default: return 'bg-yellow-100 text-yellow-700';
+            }
+        }
+        async function fetchProvidersForAdmin() {
+            loadingSpinner.classList.add('show');
+            loadingMessage.classList.remove('hidden');
+            providersList.innerHTML = ''; 
+            try {
+                    const response = await fetch(`${API_URL}/providers?adminView=true`);
+                if (!response.ok) throw new Error("Failed to fetch provider list.");
+                const providers = await response.json();
+                if (providers.length === 0) {
+                    providersList.innerHTML = '<p class="col-span-full text-center text-gray-500 py-10">No service providers registered yet.</p>';
+                    return;
+                }
+                providersList.innerHTML = providers.map(provider => {
+                    const statusClass = getStatusClass(provider.verification_status);
+                    const image = provider.image || 'https://placehold.co/100x100/A0B2C9/000000?text=' + provider.business_name.charAt(0);
+                    return `
+                        <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-red-400">
+                            <div class="flex items-center space-x-4 mb-4">
+                                <img src="${image}" alt="${provider.business_name}" class="w-12 h-12 rounded-full object-cover">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800">${provider.business_name}</h3>
+                                    <p class="text-sm text-blue-600">${provider.service_category}</p>
+                                </div>
+                            </div>
+                            <span class="inline-block px-3 py-1 text-xs font-medium rounded-full ${statusClass}">
+                                Status: ${provider.verification_status.charAt(0).toUpperCase() + provider.verification_status.slice(1)}
+                            </span>
+                            <p class="text-sm text-gray-500 mt-2">Email: ${provider.email}</p>
+                            <button onclick="showReviewModal('${provider.provider_id}')" class="mt-4 w-full bg-red-500 hover:bg-red-600 text-white font-bold py-2 rounded-lg transition duration-300">
+                                Review Profile
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+
+                loadingMessage.classList.add('hidden');
+
+            } catch (error) {
+                console.error('Admin Fetch Error:', error);
+                providersList.innerHTML = `<p class="col-span-full text-center text-red-500 py-10">Error: ${error.message}</p>`;
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        async function showReviewModal(providerId) {
+            loadingSpinner.classList.add('show');           
+            try {
+                const response = await fetch(`${API_URL}/providers/${providerId}?adminView=true`);
+                if (!response.ok) throw new Error("Provider data not found.");
+                
+                const provider = await response.json();
+                
+                currentReviewProviderId = provider.provider_id;
+                
+                const image = provider.image || 'https://placehold.co/100x100/A0B2C9/000000?text=' + provider.business_name.charAt(0);
+                
+                document.getElementById('reviewImage').src = image;
+                document.getElementById('reviewName').textContent = provider.business_name;
+                document.getElementById('reviewProfession').textContent = provider.service_category;
+                document.getElementById('reviewPanNumber').textContent = provider.pan_number || 'N/A';
+                document.getElementById('reviewEmail').textContent = provider.email;
+                document.getElementById('reviewContact').textContent = provider.phone_number || 'N/A';
+                document.getElementById('reviewDescription').textContent = provider.description || 'No detailed description provided.';
+                const statusElement = document.getElementById('reviewStatus');
+                statusElement.textContent = provider.verification_status.charAt(0).toUpperCase() + provider.verification_status.slice(1);
+                statusElement.className = `font-bold ${getStatusClass(provider.verification_status)}`;
+                if (provider.verification_status === 'verified') {
+                    approveButton.disabled = true;
+                    denyButton.disabled = false;
+                    approveButton.textContent = 'Already Approved';
+                    approveButton.classList.remove('bg-green-500');
+                    approveButton.classList.add('bg-gray-400');
+                } else {
+                    approveButton.disabled = false;
+                    denyButton.disabled = false;
+                    approveButton.textContent = 'Approve & Verify';
+                    approveButton.classList.add('bg-green-500');
+                    approveButton.classList.remove('bg-gray-400');
+                }
+                reviewModal.classList.add('show');
+            } catch (error) {
+                showMessage('Error', error.message);
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        async function updateVerificationStatus(status) {
+            if (!currentReviewProviderId) return;
+            loadingSpinner.classList.add('show');
+            reviewModal.classList.remove('show');
+            try {
+                const response = await fetch(`${API_URL}/providers/${currentReviewProviderId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ verification_status: status }),
+                });
+                if (!response.ok) throw new Error(`Failed to set status to ${status}.`);             
+                showMessage('Success', `Provider ${currentReviewProviderId} has been marked as ${status}.`);
+                fetchProvidersForAdmin(); // Refresh the list
+            } catch (error) {
+                console.error('Verification Update Error:', error);
+                showMessage('Error', `Update failed: ${error.message}`);
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        document.addEventListener('DOMContentLoaded', fetchProvidersForAdmin);
+        closeReviewModalButton.addEventListener('click', () => reviewModal.classList.remove('show'));
+        closeMessageBoxButton.addEventListener('click', () => messageBox.classList.remove('show'));
+        approveButton.addEventListener('click', () => updateVerificationStatus('verified'));
+        denyButton.addEventListener('click', () => updateVerificationStatus('denied'));
+    </script>
+</body>
+</html>

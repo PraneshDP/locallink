@@ -1,0 +1,99 @@
+-- --------------------------------------------------------
+-- DATABASE CREATION
+-- --------------------------------------------------------
+CREATE DATABASE IF NOT EXISTS `locallink`;
+
+USE `locallink`;
+
+-- --------------------------------------------------------
+-- Table structure for `users`
+-- --------------------------------------------------------
+
+CREATE TABLE `users` (
+  `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) NOT NULL,
+  `email` VARCHAR(255) NOT NULL UNIQUE,
+  `password` VARCHAR(255) NOT NULL, -- Stores the hashed password
+  `image` VARCHAR(255) DEFAULT NULL, -- Path to user's profile image
+  PRIMARY KEY (`id`),
+  KEY `idx_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+-- Table structure for `service_providers`
+-- --------------------------------------------------------
+
+CREATE TABLE `service_providers` (
+  `provider_id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT(11) UNSIGNED DEFAULT NULL, -- Placeholder, generally unused if provider_id is PK
+  `business_name` VARCHAR(255) NOT NULL,
+  `service_category` VARCHAR(100) NOT NULL,
+  `phone_number` VARCHAR(20) DEFAULT NULL,
+  `email` VARCHAR(255) NOT NULL UNIQUE,
+  `pan_number` VARCHAR(10) UNIQUE, -- Used for verification
+  `password_hash` VARCHAR(255) NOT NULL,
+  `service_area` VARCHAR(255) DEFAULT NULL,
+  `hourly_rate` DECIMAL(10, 2) DEFAULT 0.00,
+  `is_verified` BOOLEAN DEFAULT FALSE, -- Controls visibility to users
+  `verification_status` ENUM('pending', 'verified', 'denied') DEFAULT 'pending',
+  `rating` DECIMAL(3, 2) DEFAULT 4.00,
+  `ratingCount` INT(11) DEFAULT 0,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `description` TEXT,
+  `image` VARCHAR(255) DEFAULT NULL, -- Path to provider's profile image
+  `lat` DECIMAL(10, 8) DEFAULT NULL, -- Latitude for distance calculation
+  `lng` DECIMAL(11, 8) DEFAULT NULL, -- Longitude for distance calculation
+  
+  -- Extra fields from schema:
+  `customerName` VARCHAR(255) DEFAULT NULL, 
+  `customerEmail` VARCHAR(255) DEFAULT NULL, 
+  `document_id_path` VARCHAR(255) DEFAULT NULL, 
+  `background_check_date` DATE DEFAULT NULL,
+  
+  PRIMARY KEY (`provider_id`),
+  KEY `idx_service_category` (`service_category`),
+  KEY `idx_verification_status` (`verification_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+-- Table structure for `bookings`
+-- --------------------------------------------------------
+
+CREATE TABLE `bookings` (
+  `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `userId` INT(11) UNSIGNED NOT NULL,
+  `date` DATE NOT NULL,
+  `time` TIME NOT NULL,
+  `customerName` VARCHAR(255) NOT NULL,
+  `customerEmail` VARCHAR(255) NOT NULL,
+  `customerAddress` TEXT NOT NULL,
+  `providerId` INT(11) UNSIGNED NOT NULL,
+  -- Denormalized provider details
+  `providerName` VARCHAR(255) DEFAULT NULL, 
+  `providerEmail` VARCHAR(255) DEFAULT NULL, 
+  `status` ENUM('pending', 'accepted', 'denied') DEFAULT 'pending',
+  
+  PRIMARY KEY (`id`),
+  
+  -- Foreign Keys
+  CONSTRAINT `fk_booking_user` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_booking_provider` FOREIGN KEY (`providerId`) REFERENCES `service_providers` (`provider_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+-- Table structure for `chat_messages`
+-- --------------------------------------------------------
+
+CREATE TABLE `chat_messages` (
+  `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sender_id` INT(11) NOT NULL, -- ID of the sender (user or provider)
+  `receiver_id` INT(11) NOT NULL, -- ID of the receiver (user or provider)
+  `message` TEXT NOT NULL,
+  `timestamp` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `sender_type` ENUM('user', 'provider') NOT NULL,
+
+  PRIMARY KEY (`id`),
+
+  -- Index for efficient chat retrieval
+  KEY `idx_chat_pair` (`sender_id`, `receiver_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

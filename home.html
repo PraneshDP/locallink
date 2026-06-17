@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Link Service Provider</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --primary-hover-color: #2563eb;
+            --text-color: #1f2937;
+            --bg-color: #f3f4f6;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            overflow-y: scroll;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        /* Custom styles for the modals */
+        .modal {
+            transition: all 0.3s ease-in-out;
+            visibility: hidden;
+            opacity: 0;
+            z-index: 50;
+        }
+        .modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Styles for the new pop-up notification */
+        #notificationPopup {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background-color: #10B981; /* Green-500 */
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+            transform: translateY(0);
+        }
+        #notificationPopup.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        #notificationPopup.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .modal .modal-max-h-80vh {
+            max-height: 80vh;
+        }
+        
+    </style>
+</head>
+<body class="p-6 md:p-10">
+    <div class="container mx-auto">
+        <nav class="flex justify-between items-center py-4 mb-10 border-b border-gray-200">
+            <div>
+                <a href="#" class="text-2xl font-bold text-gray-800 font-poppins">Local Link</a>
+            </div>
+            <div id="auth-buttons" class="space-x-4">
+                <button id="loginButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    Service Provider Login
+                </button>
+                <button id="userLoginButton" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    User Login
+                </button>
+                <button id="registerButton" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    Register
+                </button>
+            </div>
+            <div id="user-profile-nav" class="hidden space-x-4 flex items-center">
+                <img id="navUserImage" src="https://placehold.co/40x40/cccccc/000000?text=U" alt="User Profile" class="w-10 h-10 rounded-full object-cover border border-gray-300">
+                <span id="userNameDisplay" class="text-gray-700 font-medium"></span>
+                <button id="userBookingsButton" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    My Bookings
+                </button>
+                <button id="userLogoutButton" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    Logout
+                </button>
+            </div>
+            <div id="provider-profile-nav" class="hidden space-x-4 flex items-center">
+                <img id="navProviderImage" src="https://placehold.co/40x40/cccccc/000000?text=P" alt="Provider Profile" class="w-10 h-10 rounded-full object-cover border border-gray-300">
+                <span id="providerNameDisplay" class="text-gray-700 font-medium"></span>
+                <button id="viewBookingsButton" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    View Bookings
+                </button>
+                <button id="editProfileButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    Edit Profile
+                </button>
+                <button id="providerLogoutButton" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-6 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                    Logout
+                </button>
+            </div>
+        </nav>
+
+        <div id="notificationPopup" class="rounded-lg shadow-lg">
+            <p id="notificationText" class="font-medium"></p>
+        </div>
+
+        <div id="welcomeContainer" class="text-center mt-10">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2 font-poppins">Find a Skilled Worker</h1>
+            <p class="text-gray-500">Connecting you with local electricians, plumbers, carpenters, and more.</p>
+            <div id="imageCarousel" class="relative mx-auto mt-8 w-full max-w-2xl overflow-hidden rounded-xl shadow-lg">
+                <img id="carouselImage" src="" alt="Skilled workers" class="w-full h-auto object-cover transition-opacity duration-500">
+                <button id="prevButton" class="absolute left-4 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-75 transition">&lt;</button>
+                <button id="nextButton" class="absolute right-4 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-75 transition">&gt;</button>
+            </div>
+        </div>
+
+        <div id="search-container" class="hidden mb-8 p-4 bg-white rounded-xl shadow-lg flex items-center space-x-3">
+            <input type="text" id="searchInput" placeholder="Search for Electricians, Plumbers, Mechanics..." 
+                    class="flex-grow p-3 border-none focus:ring-0 text-lg rounded-lg"
+                    onkeydown="if(event.key === 'Enter') filterProviders()">
+            <button id="searchButton" onclick="filterProviders()" class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-lg font-semibold transition duration-300 flex items-center space-x-2">
+                <i class="fas fa-search"></i>
+                <span class="hidden sm:inline">Search</span>
+            </button>
+            <i id="locationStatusIcon" class="fas fa-map-marker-alt text-gray-400 text-xl" title="Location not yet determined"></i>
+        </div>
+        
+        <div id="provider-header" class="hidden flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-700">Available Service Providers</h2>
+        </div>
+        <div id="providersContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        </div>
+
+        <div id="loginModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Service Provider Login</h2>
+                    <button id="closeLoginModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <form id="providerLoginForm">
+                    <div class="mb-4">
+                        <label for="loginEmail" class="block text-sm font-medium text-gray-700">Email Address</label>
+                        <input type="email" id="loginEmail" name="email" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" value="rajesh.k@example.com">
+                    </div>
+                    <div class="mb-6">
+                        <label for="loginPassword" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="loginPassword" name="password" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" value="password">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                        Login
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="userLoginModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
+                <div class="flex flex-col items-center mb-6">
+                    <img src="https://placehold.co/150x150/5B65A3/ffffff?text=User+Login" alt="AI-generated user login image" class="rounded-lg mb-4">
+                    <div class="flex justify-between items-center w-full">
+                        <h2 class="text-2xl font-bold text-gray-800">User Login</h2>
+                        <button id="closeUserLoginModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                    </div>
+                </div>
+                <form id="userLoginForm">
+                    <div class="mb-4">
+                        <label for="userLoginEmail" class="block text-sm font-medium text-gray-700">Email Address</label>
+                        <input type="email" id="userLoginEmail" name="email" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" value="user@example.com">
+                    </div>
+                    <div class="mb-6">
+                        <label for="userLoginPassword" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="userLoginPassword" name="password" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" value="password">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                        Login
+                    </button>
+                </form>
+                <div class="text-center mt-4">
+                    <p class="text-sm text-gray-600">Don't have an account? <a href="#" id="showUserRegisterButton" class="text-indigo-500 hover:text-indigo-600 font-semibold">Sign Up</a></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="registerModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in max-h-[80vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Service Provider Registration</h2>
+                    <button id="closeRegisterModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <form id="registerForm">
+                    <div class="mb-4">
+                        <label for="registerBusinessName" class="block text-sm font-medium text-gray-700">Business Name</label>
+                        <input type="text" id="registerBusinessName" name="business_name" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="registerProfession" class="block text-sm font-medium text-gray-700">Service Category</label>
+                        <input type="text" id="registerProfession" name="service_category" placeholder="e.g., Electrician, Plumber" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="registerEmail" class="block text-sm font-medium text-gray-700">Email Address</label>
+                        <input type="email" id="registerEmail" name="email" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="registerPassword" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="registerPassword" name="password" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="registerDescription" class="block text-sm font-medium text-gray-700">Service Description (optional)</label>
+                        <textarea id="registerDescription" name="description" rows="3" placeholder="A brief, professional description of your services..." class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    </div>
+                    
+                    <div class="mb-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                        <h3 class="text-md font-semibold text-gray-800 mb-2">Verification Details (Required)</h3>
+                        
+                        <label for="registerPanNumber" class="block text-sm font-medium text-gray-700">Permanent Account Number (PAN)</label>
+                        <input type="text" id="registerPanNumber" name="pan_number" required maxlength="10" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 uppercase" placeholder="ABCDE1234F">
+
+                        <p class="text-xs text-gray-500 mt-2">This is used for digital identity verification.</p>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="registerLocation" class="block text-sm font-medium text-gray-700">Service Area (Location)</label>
+                        <input type="text" id="registerLocation" name="service_area" list="districtList" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        <datalist id="districtList"></datalist>
+                    </div>
+                    <div class="mb-4">
+                        <label for="registerContact" class="block text-sm font-medium text-gray-700">Contact Number</label>
+                        <input type="tel" id="registerContact" name="phone_number" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="registerHourlyRate" class="block text-sm font-medium text-gray-700">Hourly Rate (optional)</label>
+                        <input type="number" step="0.01" id="registerHourlyRate" name="hourly_rate" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+
+                    <input type="hidden" id="registerLat" name="lat">
+                    <input type="hidden" id="registerLng" name="lng">
+
+                    <button type="submit" id="registerSubmitButton" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                        Register Account
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div id="userRegisterModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">User Sign Up</h2>
+                    <button id="closeUserRegisterModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <form id="userRegisterForm">
+                    <div class="mb-4">
+                        <label for="userRegisterName" class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" id="userRegisterName" name="name" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="userRegisterEmail" class="block text-sm font-medium text-gray-700">Email Address</label>
+                        <input type="email" id="userRegisterEmail" name="email" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="userRegisterPassword" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="userRegisterPassword" name="password" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                        Sign Up
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="providerDetailsModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-lg fade-in max-h-screen overflow-y-auto"> 
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Service Provider Details</h2>
+                    <button id="closeProviderDetailsModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <div class="flex flex-col items-center text-center">
+                    <img id="detailsImage" src="" alt="" class="w-32 h-32 rounded-full mb-4 object-cover border-4 border-blue-100">
+                    <h3 id="detailsName" class="text-3xl font-bold text-gray-800"></h3>
+                    <p id="detailsProfession" class="text-blue-600 text-xl font-medium mb-2"></p>
+                    <div class="space-y-2 text-left w-full mt-4">
+                        <div class="flex items-center text-gray-700">
+                            <span class="font-semibold w-24">Location:</span>
+                            <span id="detailsLocation"></span>
+                        </div>
+                        <div class="flex items-center text-gray-700">
+                            <span class="font-semibold w-24">Email:</span>
+                            <span id="detailsEmail"></span>
+                        </div>
+                        <div class="flex items-center text-gray-700">
+                            <span class="font-semibold w-24">Contact:</span>
+                            <span id="detailsContact"></span>
+                        </div>
+                        
+                        <div class="flex items-center text-gray-700">
+                            <span class="font-semibold w-24">Rate:</span>
+                            <span id="detailsHourlyRate" class="font-bold text-green-600"></span>
+                        </div>
+                        
+                        <div class="flex items-center text-gray-700">
+                            <span class="text-yellow-400">★</span>
+                            <span id="detailsRating" class="ml-1"></span>
+                            <span id="detailsRatingCount" class="text-gray-500 text-sm ml-1"></span>
+                        </div>
+                        <div class="text-gray-700 pt-2 border-t mt-4 border-gray-200">
+                            <span class="font-semibold block mb-1">Service Description:</span>
+                            <p id="detailsDescription" class="text-sm text-gray-600 text-left"></p>
+                        </div>
+                    </div>
+                    
+                    <div id="booking-rating-container" class="mt-8 w-full">
+                        <h4 class="text-xl font-semibold text-gray-800 mb-4">Book a Service</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="bookingDate" class="block text-sm font-medium text-gray-700">Date</label>
+                                <input type="date" id="bookingDate" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="bookingTime" class="block text-sm font-medium text-gray-700">Time</label>
+                                <input type="time" id="bookingTime" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label for="bookingAddress" class="block text-sm font-medium text-gray-700">Address</label>
+                            <input type="text" id="bookingAddress" placeholder="Enter your address" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <button id="confirmBookingButton" class="w-full mt-6 bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                            Confirm Booking
+                        </button>
+                        <button id="rateProviderButton" class="w-full mt-2 bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                            Rate this Provider
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="providerEditModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in max-h-[80vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Edit Your Profile</h2>
+                    <button id="closeEditProfileButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <form id="editProfileForm">
+                    <div class="mb-4">
+                        <label for="editBusinessName" class="block text-sm font-medium text-gray-700">Business Name</label>
+                        <input type="text" id="editBusinessName" name="business_name" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="editEmail" class="block text-sm font-medium text-gray-700">Email Address</label>
+                        <input type="email" id="editEmail" name="email" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" disabled>
+                    </div>
+                    <div class="mb-4">
+                        <label for="editProfession" class="block text-sm font-medium text-gray-700">Service Category</label>
+                        <input type="text" id="editProfession" name="service_category" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="editDescription" class="block text-sm font-medium text-gray-700">Service Description</label>
+                            <button type="button" id="generateDescriptionButton" class="text-xs bg-indigo-100 text-indigo-700 hover:bg-indigo-200 px-3 py-1 rounded-full font-medium transition duration-150">
+                                ✨ Generate Description (AI)
+                            </button>
+                        </div>
+                        <textarea id="editDescription" name="description" rows="3" placeholder="A brief, professional description of your services..." class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="editLocation" class="block text-sm font-medium text-gray-700">Service Area (Location)</label>
+                        <input type="text" id="editLocation" name="service_area" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="editContact" class="block text-sm font-medium text-gray-700">Contact Number</label>
+                        <input type="tel" id="editContact" name="phone_number" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="editHourlyRate" class="block text-sm font-medium text-gray-700">Hourly Rate (optional)</label>
+                        <input type="number" step="0.01" id="editHourlyRate" name="hourly_rate" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                        Update Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div id="bookingsModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Your Bookings</h2>
+                    <button id="closeBookingsModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <ul id="bookingsList" class="space-y-4 overflow-y-auto max-h-96">
+                    </ul>
+            </div>
+        </div>
+
+        <div id="userBookingsModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Your Bookings</h2>
+                    <button id="closeUserBookingsModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <ul id="userBookingsList" class="space-y-4 overflow-y-auto max-h-96">
+                    </ul>
+            </div>
+        </div>
+
+        <div id="ratingModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Rate <span id="rateProviderName"></span></h2>
+                    <button id="closeRatingModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <form id="ratingForm">
+                    <div class="mb-4">
+                        <label for="ratingInput" class="block text-sm font-medium text-gray-700">Your Rating (1-5)</label>
+                        <input type="number" id="ratingInput" name="rating" min="1" max="5" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-yellow-500 focus:border-yellow-500">
+                    </div>
+                    <input type="hidden" id="ratingProviderId">
+                    <button type="submit" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                        Submit Rating
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="messageBox" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm fade-in text-center">
+                <h3 id="messageTitle" class="text-xl font-bold text-gray-800 mb-4"></h3>
+                <p id="messageText" class="text-gray-600 mb-6"></p>
+                <button id="closeMessageBoxButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                    Close
+                </button>
+            </div>
+        </div>
+        
+        <div id="loadingSpinner" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-500"></div>
+        </div>
+
+        <div id="chatModal" class="modal fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in flex flex-col h-full max-h-[80vh]">
+                <div class="flex justify-between items-center mb-4 border-b pb-2">
+                    <h2 id="chatHeader" class="text-2xl font-bold text-gray-800"></h2>
+                    <button id="closeChatModalButton" class="text-gray-400 hover:text-gray-600 text-3xl font-light">&times;</button>
+                </div>
+                <div id="chatMessages" class="flex-1 overflow-y-auto space-y-4 p-4 bg-gray-50 rounded-lg mb-4 flex flex-col">
+                    </div>
+                <form id="chatForm" class="flex">
+                    <input type="text" id="chatInput" placeholder="Type your message..." class="flex-1 p-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-r-lg transition duration-300">
+                        Send
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Backend URL
+        const API_URL = 'http://localhost/locallink/api.php';
+        const GEMINI_API_KEY = ""; // Placeholder for Canvas environment
+
+        // Variables to hold the logged-in user data.
+        let loggedInProvider = null; 
+        let loggedInUser = null; 
+        let currentProviders = []; // Cache the providers fetched from the API
+        let carouselInterval; 
+        let chatPollingInterval;
+        let currentChatRecipient = null;
+        
+        // --- NEW GLOBAL STATE FOR DISTANCE ---
+        let userLocation = { lat: null, lng: null };
+        let isLocationAttempted = false; 
+
+
+        const aiImages = [
+            'https://placehold.co/1200x600/5B65A3/ffffff?text=Professional+Plumber',
+            'https://placehold.co/1200x600/397367/ffffff?text=Expert+Electrician',
+            'https://placehold.co/1200x600/8B7569/ffffff?text=Skilled+Carpenter',
+        ];
+        let currentImageIndex = 0;
+        
+        // ✅ FIX: Define district list derived from the coordinates object for autocomplete
+        const districtCoords = {
+            'chennai': { lat: 13.0827, lng: 80.2707 },
+            'madurai': { lat: 9.9252, lng: 78.1198 },
+            'coimbatore': { lat: 11.0168, lng: 76.9558 },
+            'tiruppur': { lat: 11.1085, lng: 77.3411 },
+            'trichy': { lat: 10.7905, lng: 78.7047 },
+            'tiruchirappalli': { lat: 10.7905, lng: 78.7047 },
+            'salem': { lat: 11.6643, lng: 78.1460 },
+            'erode': { lat: 11.3410, lng: 77.7282 },
+            'vellore': { lat: 12.9165, lng: 79.1325 },
+            'tirunelveli': { lat: 8.7139, lng: 77.7567 },
+            'thoothukudi': { lat: 8.7642, lng: 78.1348 },
+            'kanyakumari': { lat: 8.0883, lng: 77.5385 },
+            'thanjavur': { lat: 10.7870, lng: 79.1378 },
+            'dindigul': { lat: 10.3669, lng: 77.9822 },
+            'krishnagiri': { lat: 12.5186, lng: 78.2257 },
+            'kallakurichi': { lat: 11.7371, lng: 78.9669 },
+            'viluppuram': { lat: 11.9366, lng: 79.4973 },
+            'cuddalore': { lat: 11.7516, lng: 79.7712 },
+            'tiruvannamalai': { lat: 12.2319, lng: 79.0832 },
+            'ranipet': { lat: 12.9304, lng: 79.3361 },
+            'tiruvallur': { lat: 13.1362, lng: 79.9168 },
+            'kanceepuram': { lat: 12.8341, lng: 79.6738 },
+            'chengalpattu': { lat: 12.6953, lng: 80.0135 },
+            'tenkasi': { lat: 8.9616, lng: 77.3060 },
+            'virudhunagar': { lat: 9.5800, lng: 77.9472 },
+            'ramanathapuram': { lat: 9.3879, lng: 78.8309 },
+            'sivaganga': { lat: 9.8458, lng: 78.4716 },
+            'pudukkottai': { lat: 10.3800, lng: 78.8100 },
+            'karur': { lat: 10.9576, lng: 78.0772 },
+            'namakkal': { lat: 11.2335, lng: 78.1633 },
+            'ariyalur': { lat: 10.9995, lng: 79.0768 },
+            'perambalur': { lat: 11.2227, lng: 78.8953 },
+            'nagapattinam': { lat: 10.7656, lng: 79.8447 },
+            'mayiladuthurai': { lat: 11.1105, lng: 79.6508 },
+            'thiruvarur': { lat: 10.7714, lng: 79.6644 },
+            'nilgiris': { lat: 11.4087, lng: 76.6934 },
+            'theni': { lat: 10.0211, lng: 77.4727 },
+            'tirupathur': { lat: 12.4934, lng: 78.7188 }
+        };
+        const districtNames = Object.keys(districtCoords).map(name => name.charAt(0).toUpperCase() + name.slice(1));
+
+
+        // --- DOM Elements ---
+        const providersContainer = document.getElementById('providersContainer');
+        const searchInput = document.getElementById('searchInput');
+        const welcomeContainer = document.getElementById('welcomeContainer');
+        const searchContainer = document.getElementById('search-container');
+        const providerHeader = document.getElementById('provider-header');
+        const locationStatusIcon = document.getElementById('locationStatusIcon'); 
+        const bookingRatingContainer = document.getElementById('booking-rating-container');
+        const carouselImage = document.getElementById('carouselImage');
+        const prevButton = document.getElementById('prevButton');
+        const nextButton = document.getElementById('nextButton');
+        const notificationPopup = document.getElementById('notificationPopup');
+        const notificationText = document.getElementById('notificationText');
+        const generateDescriptionButton = document.getElementById('generateDescriptionButton');
+
+
+        // Modal Elements
+        const loginButton = document.getElementById('loginButton');
+        const userLoginButton = document.getElementById('userLoginButton');
+        const registerButton = document.getElementById('registerButton');
+        const loginModal = document.getElementById('loginModal');
+        const userLoginModal = document.getElementById('userLoginModal');
+        const userRegisterModal = document.getElementById('userRegisterModal');
+        const providerRegisterModal = document.getElementById('registerModal');
+        const providerDetailsModal = document.getElementById('providerDetailsModal');
+        const providerEditModal = document.getElementById('providerEditModal');
+        const bookingsModal = document.getElementById('bookingsModal');
+        const bookingsList = document.getElementById('bookingsList');
+        const userBookingsModal = document.getElementById('userBookingsModal');
+        const userBookingsList = document.getElementById('userBookingsList');
+        const ratingModal = document.getElementById('ratingModal');
+        const chatModal = document.getElementById('chatModal');
+        
+        const closeLoginModalButton = document.getElementById('closeLoginModalButton');
+        const closeUserLoginModalButton = document.getElementById('closeUserLoginModalButton');
+        const closeUserRegisterModalButton = document.getElementById('closeUserRegisterModalButton');
+        const closeProviderRegisterModalButton = document.getElementById('closeRegisterModalButton');
+        const closeProviderDetailsModalButton = document.getElementById('closeProviderDetailsModalButton');
+        const closeEditProfileButton = document.getElementById('closeEditProfileButton');
+        const closeBookingsModalButton = document.getElementById('closeBookingsModalButton');
+        const closeUserBookingsModalButton = document.getElementById('closeUserBookingsModalButton');
+        const closeRatingModalButton = document.getElementById('closeRatingModalButton');
+        const closeMessageBoxButton = document.getElementById('closeMessageBoxButton');
+        const loadingSpinner = document.getElementById('loadingSpinner'); 
+
+        // Form Elements
+        const providerLoginForm = document.getElementById('providerLoginForm');
+        const userLoginForm = document.getElementById('userLoginForm');
+        const userRegisterForm = document.getElementById('userRegisterForm');
+        const providerRegisterForm = document.getElementById('registerForm');
+        const editProfileForm = document.getElementById('editProfileForm');
+        const ratingForm = document.getElementById('ratingForm');
+        const chatForm = document.getElementById('chatForm');
+        
+        // Chat Elements
+        const chatHeader = document.getElementById('chatHeader');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+
+
+        // Booking Elements
+        const bookingDateInput = document.getElementById('bookingDate');
+        const bookingTimeInput = document.getElementById('bookingTime');
+        const bookingAddressInput = document.getElementById('bookingAddress');
+        const confirmBookingButton = document.getElementById('confirmBookingButton');
+        
+        // Nav Elements
+        const authButtons = document.getElementById('auth-buttons');
+        const userProfileNav = document.getElementById('user-profile-nav');
+        const providerProfileNav = document.getElementById('provider-profile-nav');
+        const userNameDisplay = document.getElementById('userNameDisplay');
+        const providerNameDisplay = document.getElementById('providerNameDisplay');
+        const userBookingsButton = document.getElementById('userBookingsButton');
+        const viewBookingsButton = document.getElementById('viewBookingsButton');
+        const editProfileButton = document.getElementById('editProfileButton');
+        const userLogoutButton = document.getElementById('userLogoutButton'); 
+        const providerLogoutButton = document.getElementById('providerLogoutButton');
+        const showUserRegisterButton = document.getElementById('showUserRegisterButton');
+        
+        // Autocomplete Elements
+        const registerLocationInput = document.getElementById('registerLocation');
+        const districtListDatalist = document.getElementById('districtList');
+        
+        // Image Upload Fields (REMOVED FROM HTML - KEEPING VARS FOR JS FUNCTIONALITY)
+        const registerImageInput = null; // document.getElementById('registerImage');
+        const userRegisterImageInput = null; // document.getElementById('userRegisterImage');
+        
+        // Nav Image Elements
+        const navUserImage = document.getElementById('navUserImage');
+        const navProviderImage = document.getElementById('navProviderImage');
+
+
+        // --- Helper Functions ---
+
+        /**
+         * Displays a custom message box.
+         * @param {string} title - The title of the message.
+         * @param {string} text - The content of the message.
+         */
+        function showMessage(title, text) {
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            
+            messageBox.classList.add('show');
+        }
+
+        /**
+         * Displays a non-intrusive pop-up notification.
+         * @param {string} message - The message to display.
+         */
+        function showNotification(message) {
+            notificationText.textContent = message;
+            notificationPopup.classList.add('show');
+            setTimeout(() => {
+                notificationPopup.classList.remove('show');
+            }, 5000); // Hide after 5 seconds
+        }
+
+        // --- NEW DISTANCE & LOCATION LOGIC ---
+
+        /**
+         * Attempts to get the user's current geographic location.
+         * Updates global userLocation and locationStatusIcon.
+         */
+        function getUserLocation() {
+            return new Promise((resolve) => {
+                if ("geolocation" in navigator) {
+                    locationStatusIcon.classList.remove('text-gray-400', 'text-red-500', 'text-green-500');
+                    locationStatusIcon.classList.add('text-yellow-500', 'animate-pulse');
+                    locationStatusIcon.title = 'Attempting to get location...';
+
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            userLocation.lat = position.coords.latitude;
+                            userLocation.lng = position.coords.longitude;
+                            
+                            locationStatusIcon.classList.remove('text-yellow-500', 'animate-pulse');
+                            locationStatusIcon.classList.add('text-green-500');
+                            locationStatusIcon.title = `Location set: ${userLocation.lat.toFixed(2)}, ${userLocation.lng.toFixed(2)}. Search results are sorted by distance.`;
+                            console.log('User location obtained:', userLocation);
+                            resolve();
+                        },
+                        (error) => {
+                            console.warn('Could not get user location. Error:', error.message);
+                            locationStatusIcon.classList.remove('text-yellow-500', 'animate-pulse');
+                            locationStatusIcon.classList.add('text-red-500');
+                            locationStatusIcon.title = 'Location access denied or unavailable. Distance will not be calculated.';
+                            resolve(); // Resolve anyway to proceed with app initialization
+                        },
+                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                    );
+                } else {
+                    console.warn("Geolocation is not supported by this browser.");
+                    locationStatusIcon.classList.add('text-gray-400');
+                    locationStatusIcon.title = 'Geolocation not supported.';
+                    resolve();
+                }
+            }).finally(() => {
+                isLocationAttempted = true;
+            });
+        }
+
+        /**
+         * Converts an address string (Service Area) to lat/lng coordinates.
+         * NOTE: This is a mock. You can replace this with a call to a real Geocoding API.
+         */
+        async function geocodeAddress(address) {
+            console.log(`Geocoding address: ${address}`);
+            
+            const lowerAddress = address.toLowerCase();
+
+            // Find the most specific match for the coordinates
+            for (const district in districtCoords) {
+                if (lowerAddress.includes(district)) {
+                    return districtCoords[district];
+                }
+            }
+            
+            // Default to null if location is not a recognized city
+            return { lat: null, lng: null };
+        }
+        
+        // --- Core Functions ---
+
+        /**
+         * Initializes the image carousel.
+         */
+        function initCarousel() {
+            if (aiImages.length > 0) {
+                carouselImage.src = aiImages[currentImageIndex];
+                carouselInterval = setInterval(nextImage, 5000); // Change image every 5 seconds
+            }
+        }
+
+        /**
+         * Displays the next image in the carousel.
+         */
+        function nextImage() {
+            currentImageIndex = (currentImageIndex + 1) % aiImages.length;
+            carouselImage.src = aiImages[currentImageIndex];
+        }
+
+        /**
+         * Displays the previous image in the carousel.
+         */
+        function prevImage() {
+            currentImageIndex = (currentImageIndex - 1 + aiImages.length) % aiImages.length;
+            carouselImage.src = aiImages[currentImageIndex];
+        }
+
+        /**
+         * Generates the HTML for a single service provider card.
+         * @param {object} provider - The provider object to render.
+         * @returns {string} The HTML string for the card.
+         */
+        function createProviderCard(provider) {
+            let actionButtons = '';
+            // Only show Book and Chat buttons if a regular user is logged in.
+            if (loggedInUser) {
+                actionButtons = `
+                    <div class="flex mt-4 space-x-2">
+                        <button onclick="event.stopPropagation(); showProviderDetails('${provider.provider_id}')" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 text-sm">
+                            Book
+                        </button>
+                        <button onclick="event.stopPropagation(); handleChat(${provider.provider_id}, '${provider.business_name}', 'user')" class="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 text-sm">
+                            Chat
+                        </button>
+                    </div>
+                `;
+            }
+            
+            // Default image placeholder logic
+            const providerImage = provider.image || 'https://placehold.co/100x100/A0B2C9/000000?text=' + provider.business_name.charAt(0);
+
+
+            // NEW: Distance display logic
+            let distanceHtml = '';
+            if (provider.distance_km !== null && typeof provider.distance_km === 'number') {
+                 distanceHtml = `
+                    <div class="flex items-center mt-2 space-x-1 text-sm text-blue-600 font-semibold">
+                        <i class="fas fa-route h-4 w-4"></i>
+                        <span class="text-base">${provider.distance_km.toFixed(1)} km away</span>
+                    </div>
+                `;
+            } else if (isLocationAttempted && (userLocation.lat === null || userLocation.lng === null)) {
+                 distanceHtml = `<span class="text-xs text-red-500 mt-1">Location needed for distance.</span>`;
+            } else {
+                 distanceHtml = `<span class="text-xs text-gray-400 mt-1">Distance unavailable.</span>`;
+            }
+
+            // FIX: Use the correct provider properties
+            return `
+                <div 
+                    class="card bg-white p-6 rounded-2xl shadow-md transition-all duration-300 cursor-pointer"
+                    onclick='showProviderDetails("${provider.provider_id}")'
+                >
+                    <div class="flex flex-col items-center text-center">
+                        <img 
+                            src="${providerImage}" 
+                            alt="${provider.business_name}" 
+                            onerror="this.onerror=null;this.src='https://placehold.co/100x100/A0B2C9/000000?text=${provider.business_name.charAt(0)}'"
+                            class="w-24 h-24 rounded-full mb-4 object-cover border-4 border-blue-100"
+                        />
+                        <h2 class="text-xl font-semibold text-gray-800">${provider.business_name}</h2>
+                        <p class="text-blue-600 font-medium">${provider.service_category}</p>
+                        
+                        <div class="flex items-center mt-3 mb-1">
+                            <span class="text-yellow-400">★</span>
+                            <p class="text-gray-700 ml-1">${parseFloat(provider.rating).toFixed(1)} (${provider.ratingCount || 0})</p>
+                        </div>
+                        
+                        ${distanceHtml} 
+                        
+                        <p class="text-gray-500 text-sm mt-1 flex items-center">
+                             <i class="fas fa-map-pin mr-1 text-gray-400"></i> ${provider.service_area}
+                        </p>
+                        
+                        ${actionButtons}
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Renders a list of service providers to the page.
+         * @param {Array<object>} providers - The list of providers to display.
+         */
+        function renderProviders(providers) {
+            providersContainer.innerHTML = providers.map(createProviderCard).join('');
+        }
+
+        /**
+         * Fetches and renders all providers. Called on initial load.
+         */
+        async function fetchAndRenderAllProviders() {
+             // Wait for geolocation attempt before proceeding
+            if (!isLocationAttempted) {
+                await getUserLocation(); 
+            }
+            // Use the filterProviders logic to handle fetching with location data
+            filterProviders('');
+        }
+
+        /**
+         * Filters the providers based on the search input value and user location.
+         */
+        async function filterProviders() {
+            loadingSpinner.classList.add('show');
+            const searchTerm = searchInput.value.toLowerCase();
+            
+            let url = `${API_URL}/providers`;
+            const params = new URLSearchParams();
+
+            if (searchTerm) {
+                params.append('search', searchTerm);
+            }
+
+            // Append user location if available for distance sorting
+            if (userLocation.lat !== null && userLocation.lng !== null) {
+                params.append('user_lat', userLocation.lat);
+                params.append('user_lng', userLocation.lng);
+            }
+            
+            if (params.toString()) {
+                url += '?' + params.toString();
+            }
+
+            try {
+                const response = await fetch(url);
+                
+                // Check if the response is JSON before parsing
+                const contentType = response.headers.get("content-type");
+                if (response.ok && contentType && contentType.includes("application/json")) {
+                    const filteredProviders = await response.json();
+                    currentProviders = filteredProviders;
+                    renderProviders(filteredProviders);
+
+                    if (filteredProviders.length === 0) {
+                        providersContainer.innerHTML = '<p class="col-span-full text-center text-gray-500 mt-10 text-xl">No providers found matching your criteria.</p>';
+                    }
+                } else {
+                    // This is the error handler for non-JSON responses
+                    const errorText = await response.text();
+                    console.error("API Error Response:", errorText);
+                    throw new Error("Received non-JSON response from API. Check PHP backend logs.");
+                }
+
+            } catch (error) {
+                console.error('Failed to filter providers:', error);
+                showMessage('Error', `Failed to filter providers: ${error.message}.`);
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+
+        /**
+         * Displays the provider details modal with a specific provider's data.
+         * @param {string} providerId - The ID of the provider to display.
+         */
+        async function showProviderDetails(providerId) {
+            loadingSpinner.classList.add('show');
+            try {
+                const response = await fetch(`${API_URL}/providers/${providerId}`);
+                
+                // Check for successful status code and JSON content
+                if (response.ok) {
+                    const contentType = response.headers.get("content-type");
+                    if (contentType && contentType.includes("application/json")) {
+                        const provider = await response.json();
+                        loadingSpinner.classList.remove('show');
+                        
+                        // ✅ FIX: Use the actual provider image if available, otherwise use a placeholder
+                        const defaultPlaceholder = 'https://placehold.co/100x100/A0B2C9/000000?text=' + provider.business_name.charAt(0);
+                        document.getElementById('detailsImage').src = provider.image || defaultPlaceholder;
+                        document.getElementById('detailsImage').alt = provider.business_name;
+                        
+                        document.getElementById('detailsName').textContent = provider.business_name;
+                        document.getElementById('detailsProfession').textContent = provider.service_category;
+                        document.getElementById('detailsLocation').textContent = provider.service_area;
+                        document.getElementById('detailsEmail').textContent = provider.email;
+                        document.getElementById('detailsContact').textContent = provider.phone_number;
+                        
+                        // ✅ FIX: Display Hourly Rate 
+                        const rate = provider.hourly_rate > 0 ? `₹${parseFloat(provider.hourly_rate).toFixed(2)} / hr` : 'Rate not specified';
+                        document.getElementById('detailsHourlyRate').textContent = rate;
+                        
+                        document.getElementById('detailsRating').textContent = parseFloat(provider.rating || 0).toFixed(1);
+                        document.getElementById('detailsRatingCount').textContent = `(${provider.ratingCount || 0})`;
+                        document.getElementById('detailsDescription').textContent = provider.description || "No service description provided yet.";
+                        
+                        if (loggedInProvider) {
+                            // If provider is logged in, hide booking/rating buttons
+                            bookingRatingContainer.classList.add('hidden');
+                        } else {
+                            // If user is logged in (or logged out), show the booking/rating buttons
+                            bookingRatingContainer.classList.remove('hidden');
+                        }
+
+                        confirmBookingButton.onclick = () => handleBooking(provider.provider_id);
+                        document.getElementById('rateProviderButton').onclick = () => showRatingModal(provider.business_name, provider.provider_id);
+
+                        providerDetailsModal.classList.add('show');
+                    } else {
+                        const errorText = await response.text();
+                        console.error("API Details Error Response:", errorText);
+                        throw new Error("Received non-JSON details from API. Check PHP backend.");
+                    }
+                } else {
+                    throw new Error(`HTTP Error ${response.status}: Failed to fetch provider details.`);
+                }
+            } catch (error) {
+                loadingSpinner.classList.remove('show');
+                console.error('Provider details error:', error);
+                showMessage('Error', error.message || 'Failed to load provider details due to network or API error.');
+            }
+        }
+
+
+        /**
+         * Shows the rating modal.
+         * @param {string} providerName - The name of the provider being rated.
+         * @param {string} providerId - The ID of the provider being rated.
+         */
+        function showRatingModal(providerName, providerId) {
+            if (!loggedInUser) {
+                showMessage('Login Required', 'You must be logged in as a user to rate a service provider.');
+                return;
+            }
+            document.getElementById('rateProviderName').textContent = providerName;
+            document.getElementById('ratingProviderId').value = providerId;
+            ratingModal.classList.add('show');
+            providerDetailsModal.classList.remove('show');
+        }
+
+        /**
+         * Handles the provider login form submission.
+         * @param {Event} event - The form submission event.
+         */
+        async function handleLogin(event) {
+            event.preventDefault();
+            loadingSpinner.classList.add('show');
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                // Use POST method for login and send credentials in the body
+                const response = await fetch(`${API_URL}/providers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password }),
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    
+                    // The API returns the provider object on successful login
+                    if (result && result.provider_id) { 
+                        loggedInProvider = result;
+                        loggedInUser = null; 
+                        localStorage.setItem('loggedInProvider', JSON.stringify(result));
+                        localStorage.removeItem('loggedInUser');
+                        updateUIForAuth();
+                        loginModal.classList.remove('show');
+                        showNotification(`Welcome, ${loggedInProvider.business_name}!`);
+                    } else {
+                        // This handles a clean API error or an unexpected success structure
+                        showMessage('Login Failed', result.message || 'Invalid email or password.');
+                    }
+                } else if (response.status === 401) {
+                    const errorData = await response.json();
+                    showMessage('Login Failed', errorData.message || 'Invalid email or password.');
+                } else {
+                    const errorData = await response.json();
+                    showMessage('Login Failed', errorData.message || 'An error occurred during login.');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showMessage('Error', 'Could not connect to the server or received invalid response.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+            providerLoginForm.reset();
+        }
+
+        /**
+         * Handles the user login form submission.
+         * @param {Event} event - The form submission event.
+         */
+        async function handleUserLogin(event) {
+            event.preventDefault();
+            loadingSpinner.classList.add('show');
+            const email = document.getElementById('userLoginEmail').value;
+            const password = document.getElementById('userLoginPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password }),
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    
+                    if (result.user && result.message === "Login successful") {
+                        loggedInUser = result.user;
+                        loggedInProvider = null; 
+                        localStorage.setItem('loggedInUser', JSON.stringify(result.user));
+                        localStorage.removeItem('loggedInProvider');
+                        updateUIForAuth();
+                        userLoginModal.classList.remove('show');
+                        showNotification(`Welcome, ${loggedInUser.name}!`);
+                    } else {
+                        showMessage('Login Failed', result.message || 'Invalid email or password.');
+                    }
+                } else if (response.status === 401) {
+                    const errorData = await response.json();
+                    showMessage('Login Failed', errorData.message || 'Invalid email or password.');
+                } else {
+                    const errorData = await response.json();
+                    showMessage('Login Failed', errorData.message || 'An error occurred during login.');
+                }
+                
+            } catch (error) {
+                console.error('Login error:', error);
+                showMessage('Error', 'Could not connect to the server or received invalid response.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+            userLoginForm.reset();
+        }
+
+        /**
+         * Handles a logout request.
+         */
+        function handleLogout() {
+            loggedInProvider = null;
+            loggedInUser = null;
+            localStorage.removeItem('loggedInUser');
+            localStorage.removeItem('loggedInProvider');
+            updateUIForAuth();
+            showNotification('You have been successfully logged out.');
+        }
+
+        /**
+         * Handles the provider registration form submission, including geocoding.
+         * @param {Event} event - The form submission event.
+         */
+        async function handleRegistration(event) {
+            event.preventDefault();
+            loadingSpinner.classList.add('show');
+
+            const serviceArea = document.getElementById('registerLocation').value;
+            
+            // 1. Geocode the address
+            const coords = await geocodeAddress(serviceArea);
+            
+            // 2. Prepare FormData (Image path simulation adjusted for removed file input)
+            // const imageFile = registerImageInput.files[0]; // REMOVED
+            // const imagePath = imageFile ? `uploads/providers/${imageFile.name}` : null;
+            const imagePath = null; // Default to null since file input is removed
+
+
+            // 3. Collect all registration data
+            const newProvider = {
+                business_name: document.getElementById('registerBusinessName').value,
+                service_category: document.getElementById('registerProfession').value,
+                email: document.getElementById('registerEmail').value,
+                password: document.getElementById('registerPassword').value,
+                service_area: serviceArea, 
+                phone_number: document.getElementById('registerContact').value,
+                hourly_rate: document.getElementById('registerHourlyRate').value,
+                description: document.getElementById('registerDescription').value,
+                pan_number: document.getElementById('registerPanNumber').value.toUpperCase(), 
+                image: imagePath, // Send null or placeholder path
+                lat: coords.lat, 
+                lng: coords.lng,
+            };
+
+            try {
+                // Send registration data to API
+                const response = await fetch(`${API_URL}/providers?action=register_provider`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newProvider),
+                });
+                
+                if (response.ok && response.status === 201) {
+                    const result = await response.json();
+                    
+                    providerRegisterModal.classList.remove('show');
+                    showMessage('Registration Successful', `${newProvider.business_name} has been successfully registered! Verification check pending.`);
+                    
+                    loginModal.classList.add('show'); 
+                } else {
+                    const errorData = await response.json();
+                    showMessage('Registration Failed', errorData.message || 'An account with this email might already exist.');
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                showMessage('Error', 'Could not complete registration.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+            document.getElementById('registerForm').reset();
+        }
+        
+        /**
+         * Handles the new user sign up form submission.
+         * @param {Event} event - The form submission event.
+         */
+        async function handleUserRegistration(event) {
+            event.preventDefault();
+            loadingSpinner.classList.add('show');
+            
+            // Prepare FormData (Image path simulation adjusted for removed file input)
+            // const imageFile = userRegisterImageInput.files[0]; // REMOVED
+            // const imagePath = imageFile ? `uploads/users/${imageFile.name}` : null;
+            const imagePath = null; // Default to null since file input is removed
+
+
+            const newUser = {
+                name: document.getElementById('userRegisterName').value,
+                email: document.getElementById('userRegisterEmail').value,
+                password: document.getElementById('userRegisterPassword').value,
+                image: imagePath, // Send null or placeholder path
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newUser),
+                });
+                
+                if (response.ok) {
+                    userRegisterModal.classList.remove('show');
+                    showMessage('Sign Up Successful', `Welcome, ${newUser.name}! You can now log in.`);
+                } else {
+                    const errorData = await response.json();
+                    showMessage('Sign Up Failed', errorData.message || 'An account with this email might already exist.');
+                }
+            } catch (error) {
+                console.error('User registration error:', error);
+                showMessage('Error', 'Could not complete sign up.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+            userRegisterForm.reset();
+        }
+
+
+        /**
+         * Populates the edit profile modal with logged-in provider's data.
+         */
+        function showEditProfileModal() {
+            if (loggedInProvider) {
+                // CRITICAL FIX: Use the correct provider properties
+                document.getElementById('editBusinessName').value = loggedInProvider.business_name;
+                document.getElementById('editEmail').value = loggedInProvider.email; // Should be disabled/read-only in the form
+                document.getElementById('editProfession').value = loggedInProvider.service_category;
+                document.getElementById('editLocation').value = loggedInProvider.service_area;
+                document.getElementById('editContact').value = loggedInProvider.phone_number;
+                document.getElementById('editDescription').value = loggedInProvider.description || '';
+                
+                // ✅ FIX: Populate Hourly Rate for editing
+                document.getElementById('editHourlyRate').value = loggedInProvider.hourly_rate || '';
+                
+                providerEditModal.classList.add('show');
+            }
+        }
+
+        /**
+         * Calls the Gemini API to generate a service description based on the profession.
+         */
+        async function generateDescription() {
+            const profession = document.getElementById('editProfession').value.trim();
+            const descriptionField = document.getElementById('editDescription');
+
+            if (!profession) {
+                showMessage('Missing Profession', 'Please enter your Service Category (e.g., "Plumber") before generating a description.');
+                return;
+            }
+
+            if (!GEMINI_API_KEY) {
+                showMessage('API Key Missing', 'The Gemini API key is not configured. Cannot generate description.');
+                return;
+            }
+
+            loadingSpinner.classList.add('show');
+            descriptionField.value = 'Generating... please wait.';
+
+            const systemPrompt = "You are a marketing copywriter specializing in local service listings. Write a concise, professional, and appealing 2-3 sentence service description for a provider of the specified profession, highlighting reliability and expertise. Do not use any special formatting (like bolding or list items).";
+            const userQuery = `Write a service description for a professional: ${profession}.`;
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${GEMINI_API_KEY}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    descriptionField.value = text.trim();
+                    showNotification('AI-powered description is ready! Feel free to edit it.');
+                } else {
+                    descriptionField.value = 'Failed to generate description.';
+                    showMessage('AI Error', 'Failed to get text from the Gemini API.');
+                }
+            } catch (error) {
+                console.error('Gemini API Error:', error);
+                descriptionField.value = 'Error connecting to AI service.';
+                showMessage('Connection Error', 'Could not connect to the AI service.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        
+        /**
+         * Handles the profile update form submission.
+         * @param {Event} event - The form submission event.
+         */
+        async function handleUpdateProfile(event) {
+            event.preventDefault();
+            loadingSpinner.classList.add('show');
+            if (!loggedInProvider) return;
+
+            // Only send fields that are allowed to be patched (excluding email)
+            const updatedData = {
+                business_name: document.getElementById('editBusinessName').value,
+                service_category: document.getElementById('editProfession').value,
+                description: document.getElementById('editDescription').value,
+                service_area: document.getElementById('editLocation').value,
+                phone_number: document.getElementById('editContact').value,
+                // ✅ FIX: Include hourly_rate in update data
+                hourly_rate: document.getElementById('editHourlyRate').value,
+                // Add password field if you want to allow password updates here too
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/providers/${loggedInProvider.provider_id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updatedData),
+                });
+
+                if (response.ok) {
+                    // Re-fetch provider details to get the latest 
+                    const fetchResponse = await fetch(`${API_URL}/providers/${loggedInProvider.provider_id}`);
+                    const result = await fetchResponse.json();
+                    
+                    loggedInProvider = result;
+                    localStorage.setItem('loggedInProvider', JSON.stringify(result));
+                    updateUIForAuth(); 
+                    providerEditModal.classList.remove('show');
+                    showNotification('Profile updated successfully!');
+                } else {
+                    const errorData = await response.json();
+                    showMessage('Update Failed', errorData.message || 'Failed to update profile. Please try again.');
+                }
+            } catch (error) {
+                console.error('Update profile error:', error);
+                showMessage('Error', 'Could not connect to the server.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+
+        /**
+         * Handles a booking request.
+         * @param {string} providerId - The ID of the provider being booked.
+         */
+        async function handleBooking(providerId) {
+            if (!loggedInUser) {
+                showMessage('Login Required', 'You must be logged in as a user to book a service.');
+                return;
+            }
+            
+            const bookingDate = bookingDateInput.value;
+            const bookingTime = bookingTimeInput.value;
+            const bookingAddress = bookingAddressInput.value;
+            
+            if (!bookingDate || !bookingTime || !bookingAddress) {
+                showMessage('Booking Error', 'Please fill in the date, time, and address for your booking.');
+                return;
+            }
+
+            loadingSpinner.classList.add('show');
+            try {
+                // Fetch provider details to ensure it exists
+                const providerResponse = await fetch(`${API_URL}/providers/${providerId}`);
+                const provider = await providerResponse.json();
+
+                if (!provider || !provider.provider_id) {
+                    throw new Error("Provider data could not be fetched or is incomplete.");
+                }
+                
+                // 🛑 CRITICAL FIX: Ensure the object matches the API's expectation 🛑
+                const newBooking = {
+                    date: bookingDate,
+                    time: bookingTime,
+                    customerAddress: bookingAddress,
+                    providerId: provider.provider_id,
+                    userId: loggedInUser.id,
+                    // Pass essential user details for easy lookup in the provider dashboard
+                    customerName: loggedInUser.name, 
+                    customerEmail: loggedInUser.email, 
+                };
+                
+                const bookingResponse = await fetch(`${API_URL}/bookings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newBooking),
+                });
+                
+                if (bookingResponse.ok) {
+                    providerDetailsModal.classList.remove('show');
+                    showNotification(`Your booking has been successfully sent to ${provider.business_name}!`);
+                    // Call to updateUIForAuth is removed as it's redundant/slow
+                } else {
+                    const errorData = await bookingResponse.json();
+                    showMessage('Booking Error', errorData.message || 'Failed to confirm booking.');
+                }
+
+            } catch (error) {
+                console.error('Booking error:', error);
+                showMessage('Error', `Could not confirm booking: ${error.message}`);
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        
+        /**
+         * Handles a provider's action on a booking (accept or deny).
+         * @param {string} action - 'accepted' or 'denied'.
+         * @param {string} bookingId - The ID of the booking to update.
+         */
+        async function handleProviderAction(action, bookingId) {
+            loadingSpinner.classList.add('show');
+            try {
+                const response = await fetch(`${API_URL}/bookings/${bookingId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: action }),
+                });
+
+                if (response.ok) {
+                    showNotification(`Booking has been ${action}.`);
+                    
+                    // Re-render the bookings modal to show the updated status
+                    showBookingsModal(); 
+                } else {
+                    const errorData = await response.json();
+                    showMessage('Update Failed', errorData.message || 'Failed to update booking status.');
+                }
+            } catch (error) {
+                console.error('Booking status update error:', error);
+                showMessage('Error', 'Could not update booking status.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+        
+        /**
+         * Displays the bookings modal for the logged-in provider.
+         */
+        async function showBookingsModal() {
+            if (!loggedInProvider) return;
+            loadingSpinner.classList.add('show');
+            bookingsList.innerHTML = '';
+            
+            try {
+                const response = await fetch(`${API_URL}/bookings?providerId=${loggedInProvider.provider_id}`);
+                
+                const contentType = response.headers.get("content-type");
+                if (response.ok && contentType && contentType.includes("application/json")) {
+                    const bookings = await response.json();
+                    
+                    if (bookings.length === 0) {
+                        bookingsList.innerHTML = '<li class="text-gray-500 text-center py-4">You have no bookings.</li>';
+                    } else {
+                        bookings.forEach(booking => {
+                            let statusColor = '';
+                            let actionButtons = '';
+                            
+                            switch (booking.status) {
+                                case 'pending':
+                                    statusColor = 'text-yellow-500';
+                                    // 🌟 ADDED: Accept/Deny buttons for pending bookings
+                                    actionButtons = `
+                                        <div class="flex space-x-2 mt-2">
+                                            <button onclick="handleProviderAction('accepted', '${booking.id}')" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-1 px-2 rounded-lg text-sm transition">Accept</button>
+                                            <button onclick="handleProviderAction('denied', '${booking.id}')" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-1 px-2 rounded-lg text-sm transition">Deny</button>
+                                        </div>
+                                    `;
+                                    break;
+                                case 'accepted':
+                                    statusColor = 'text-green-500';
+                                    break;
+                                case 'denied':
+                                    statusColor = 'text-red-500';
+                                    break;
+                            }
+
+                            const listItem = document.createElement('li');
+                            listItem.className = 'bg-gray-100 p-4 rounded-lg shadow-inner';
+                            listItem.innerHTML = `
+                                <p class="font-bold text-gray-800">Booking from: ${booking.customerName || 'User ID ' + booking.userId}</p>
+                                <p class="text-gray-600">Date: ${booking.date} at ${booking.time}</p>
+                                <p class="text-gray-600">Address: ${booking.customerAddress}</p>
+                                <p class="font-semibold mt-2 ${statusColor}">Status: ${booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}</p>
+                                ${actionButtons} 
+                                <button onclick="handleChat(${booking.userId}, 'User ${booking.userId}', 'provider')" class="w-full mt-2 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition duration-300">
+                                    Chat with User
+                                </button>
+                            `;
+                            bookingsList.appendChild(listItem);
+                        });
+                    }
+                    
+                    bookingsModal.classList.add('show');
+                } else {
+                    const errorText = await response.text();
+                    console.error("API Provider Bookings Error Response:", errorText);
+                    throw new Error("Received an unexpected response from API. Check PHP backend and database connection.");
+                }
+            } catch (error) {
+                console.error('Failed to fetch provider bookings:', error);
+                showMessage('Error', error.message || 'Failed to load provider bookings.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+
+        /**
+         * Displays the bookings modal for the logged-in user.
+         */
+        async function showUserBookingsModal() {
+            if (!loggedInUser) return;
+            loadingSpinner.classList.add('show');
+            userBookingsList.innerHTML = ''; 
+
+            try {
+                const response = await fetch(`${API_URL}/bookings?userId=${loggedInUser.id}`);
+                
+                const contentType = response.headers.get("content-type");
+                if (response.ok && contentType && contentType.includes("application/json")) {
+                    const bookings = await response.json();
+                    
+                    if (bookings.length === 0) {
+                        userBookingsList.innerHTML = '<li class="text-gray-500 text-center py-4">You have no bookings.</li>';
+                    } else {
+                        bookings.forEach(booking => {
+                            let statusColor = '';
+                            switch (booking.status) {
+                                case 'pending': statusColor = 'text-yellow-500'; break;
+                                case 'accepted': statusColor = 'text-green-500'; break;
+                                case 'denied': statusColor = 'text-red-500'; break;
+                            }
+
+                            const listItem = document.createElement('li');
+                            listItem.className = 'bg-gray-100 p-4 rounded-lg shadow-inner';
+                            listItem.innerHTML = `
+                                <p class="font-bold text-gray-800">Booking with: ${booking.provider_name}</p>
+                                <p class="text-gray-600">Service: ${booking.provider_profession}</p>
+                                <p class="text-gray-600">Date: ${booking.date} at ${booking.time}</p>
+                                <p class="font-semibold mt-2 ${statusColor}">Status: ${booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}</p>
+                                <button onclick="handleChat(${booking.providerId}, '${booking.provider_name}', 'user')" class="w-full mt-2 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition duration-300">
+                                    Chat with Provider
+                                </button>
+                            `;
+                            userBookingsList.appendChild(listItem);
+                        });
+                    }
+                    
+                    userBookingsModal.classList.add('show');
+                } else {
+                    const errorText = await response.text();
+                    console.error("API User Bookings Error Response:", errorText);
+                    throw new Error("Failed to connect to the backend or received an invalid response. Please ensure your PHP server is running and configured correctly.");
+                }
+            } catch (error) {
+                console.error('Failed to fetch user bookings:', error);
+                showMessage('Booking Error', error.message || 'Failed to load your bookings. Check API connection and logs.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+            }
+        }
+
+        /**
+         * Handles the submission of a new rating.
+         * @param {Event} event - The form submission event.
+         */
+        async function handleRating(event) {
+            event.preventDefault();
+            loadingSpinner.classList.add('show');
+            
+            const providerId = document.getElementById('ratingProviderId').value;
+            const newRating = parseInt(document.getElementById('ratingInput').value, 10);
+            
+            if (newRating < 1 || newRating > 5) {
+                showMessage('Invalid Rating', 'Please submit a rating between 1 and 5.');
+                loadingSpinner.classList.remove('show');
+                return;
+            }
+
+            try {
+                // 1. Fetch current provider data
+                const response = await fetch(`${API_URL}/providers/${providerId}`);
+                const provider = await response.json();
+
+                if (provider) {
+                    // 2. Calculate new rating values
+                    const totalRating = (parseFloat(provider.rating) * (provider.ratingCount || 0)) + newRating;
+                    const newRatingCount = (provider.ratingCount || 0) + 1;
+                    
+                    const updatedData = {
+                        rating: parseFloat((totalRating / newRatingCount).toFixed(1)),
+                        ratingCount: newRatingCount
+                    };
+
+                    // 3. Send PATCH request to update rating
+                    const updateResponse = await fetch(`${API_URL}/providers/${provider.provider_id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updatedData),
+                    });
+
+                    if (updateResponse.ok) {
+                        // Re-fetch the updated provider to get the latest data structure
+                        fetchAndRenderAllProviders();
+                        showNotification(`Rating for ${provider.business_name} submitted!`);
+                    } else {
+                        const errorData = await updateResponse.json();
+                        showMessage('Rating Failed', errorData.message || 'Failed to submit rating.');
+                    }
+                } else {
+                    showMessage('Rating Failed', 'Provider not found.');
+                }
+            } catch (error) {
+                console.error('Rating error:', error);
+                showMessage('Error', 'Could not submit rating.');
+            } finally {
+                loadingSpinner.classList.remove('show');
+                ratingModal.classList.remove('show');
+                ratingForm.reset();
+            }
+        }
+
+        /**
+         * Opens the chat modal and starts polling for messages.
+         * @param {string} recipientId - The ID of the recipient.
+         * @param {string} recipientName - The name of the recipient.
+         * @param {string} senderType - 'user' or 'provider'
+         */
+        async function handleChat(recipientId, recipientName, senderType) {
+            // Determine sender and receiver IDs based on who is logged in
+            let senderId;
+            let receiverId;
+            let chatHeaderName;
+            
+            if (loggedInUser && senderType === 'user') {
+                senderId = loggedInUser.id;
+                receiverId = recipientId;
+                chatHeaderName = recipientName;
+            } else if (loggedInProvider && senderType === 'provider') {
+                senderId = loggedInProvider.provider_id; // FIX: Use provider_id
+                receiverId = recipientId;
+                chatHeaderName = recipientName;
+            } else {
+                showMessage('Error', 'You must be logged in to chat.');
+                return;
+            }
+            
+            currentChatRecipient = { id: receiverId, name: chatHeaderName };
+            chatHeader.textContent = `Chat with ${chatHeaderName}`;
+            chatMessages.innerHTML = '';
+            chatModal.classList.add('show');
+            
+            // Store current chat details on the form for sending messages
+            chatForm.setAttribute('data-sender-type', senderType);
+            chatForm.setAttribute('data-sender-id', senderId);
+            chatForm.setAttribute('data-receiver-id', receiverId);
+            
+            // Start polling for new messages every 2 seconds
+            if (chatPollingInterval) {
+                clearInterval(chatPollingInterval);
+            }
+            chatPollingInterval = setInterval(fetchChatMessages, 2000);
+            
+            // Fetch initial messages
+            fetchChatMessages();
+        }
+        
+        /**
+         * Fetches all messages for the current chat and renders them.
+         */
+        async function fetchChatMessages() {
+            if (!currentChatRecipient) return;
+            
+            let userId, providerId;
+            const senderType = chatForm.getAttribute('data-sender-type');
+            
+            // Normalize IDs for API call: The API expects userId and providerId
+            if (senderType === 'user') {
+                userId = chatForm.getAttribute('data-sender-id');
+                providerId = chatForm.getAttribute('data-receiver-id');
+            } else { // senderType === 'provider'
+                userId = chatForm.getAttribute('data-receiver-id');
+                providerId = chatForm.getAttribute('data-sender-id');
+            }
+
+            const url = `${API_URL}/chat?userId=${userId}&providerId=${providerId}`;
+            
+            try {
+                const response = await fetch(url);
+                
+                // Check if the response is JSON before parsing
+                const contentType = response.headers.get("content-type");
+                if (response.ok && contentType && contentType.includes("application/json")) {
+                    const messages = await response.json();
+                    
+                    chatMessages.innerHTML = ''; // Clear existing messages
+                    messages.forEach(msg => {
+                        const messageElement = document.createElement('div');
+                        const isMyMessage = (loggedInUser && msg.sender_type === 'user') || (loggedInProvider && msg.sender_type === 'provider');
+                        
+                        let alignmentClass = '';
+                        let senderName = '';
+                        
+                        if (isMyMessage) {
+                            alignmentClass = 'self-end bg-blue-500 text-white rounded-tr-none ml-auto';
+                            senderName = (loggedInUser) ? loggedInUser.name : loggedInProvider.business_name; // FIX: Use business_name
+                        } else {
+                            alignmentClass = 'self-start bg-gray-200 text-gray-800 rounded-tl-none mr-auto';
+                            senderName = currentChatRecipient.name;
+                        }
+                        
+                        messageElement.className = `max-w-[70%] p-3 rounded-xl shadow-sm ${alignmentClass} relative flex flex-col`;
+                        messageElement.innerHTML = `
+                            <p class="font-bold text-sm mb-1">${senderName}</p>
+                            <p>${msg.message}</p>
+                            <div class="absolute bottom-1 right-2 flex items-center space-x-1 text-xs text-gray-400">
+                               <span class="ml-2">${new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            </div>
+                        `;
+                        chatMessages.appendChild(messageElement);
+                    });
+                    
+                    // Scroll to the bottom of the chat
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                } else {
+                    const errorText = await response.text();
+                    console.error("API Chat Error Response:", errorText);
+                    throw new Error("Received non-JSON response for chat. Check PHP backend.");
+                }
+                
+            } catch (error) {
+                console.error('Failed to fetch chat messages:', error);
+                // Optionally show error message in the chat box itself
+                chatMessages.innerHTML = `<div class="text-center text-red-500">Error loading messages: ${error.message}</div>`;
+            }
+        }
+        
+        /**
+         * Sends a new chat message.
+         * @param {Event} event - The form submission event.
+         */
+        async function sendMessage(event) {
+            event.preventDefault();
+            const messageText = chatInput.value.trim();
+            if (!messageText) return;
+
+            const senderType = chatForm.getAttribute('data-sender-type');
+            const senderId = chatForm.getAttribute('data-sender-id');
+            const receiverId = chatForm.getAttribute('data-receiver-id');
+
+            const newMessage = {
+                sender_id: senderId,
+                receiver_id: receiverId,
+                message: messageText,
+                sender_type: senderType,
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newMessage),
+                });
+
+                if (response.ok) {
+                    chatInput.value = '';
+                    fetchChatMessages(); // Refresh messages to show the new one
+                } else {
+                    showMessage('Chat Error', 'Failed to send message.');
+                }
+            } catch (error) {
+                console.error('Send message error:', error);
+                showMessage('Error', 'Could not send message.');
+            }
+        }
+
+
+        /**
+         * Checks the login state and updates the UI accordingly.
+         */
+        async function updateUIForAuth() {
+            // Default logged out state
+            authButtons.classList.remove('hidden');
+            userProfileNav.classList.add('hidden');
+            providerProfileNav.classList.add('hidden');
+            welcomeContainer.classList.remove('hidden');
+            searchContainer.classList.add('hidden');
+            providersContainer.classList.add('hidden');
+            providerHeader.classList.add('hidden');
+            clearInterval(carouselInterval);
+            initCarousel();
+
+            // First, fetch all providers to have the full list available, this now includes distance logic
+            await filterProviders(); 
+
+            // Logic for Logged In User
+            if (loggedInUser) {
+                authButtons.classList.add('hidden');
+                userProfileNav.classList.remove('hidden');
+                providerProfileNav.classList.add('hidden');
+                
+                userNameDisplay.textContent = `Welcome, ${loggedInUser.name}`;
+                // ✅ FIX: Display user image in the navbar
+                const defaultUserPlaceholder = 'https://placehold.co/40x40/cccccc/000000?text=U';
+                navUserImage.src = loggedInUser.image || defaultUserPlaceholder;
+                navUserImage.alt = `${loggedInUser.name}'s Profile`;
+                
+
+                welcomeContainer.classList.add('hidden');
+                searchContainer.classList.remove('hidden');
+                providersContainer.classList.remove('hidden');
+                providerHeader.classList.remove('hidden');
+                renderProviders(currentProviders); 
+            } 
+            // Logic for Logged In Provider
+            else if (loggedInProvider) {
+                authButtons.classList.add('hidden');
+                userProfileNav.classList.add('hidden');
+                providerProfileNav.classList.remove('hidden');
+                
+                providerNameDisplay.textContent = `Welcome, ${loggedInProvider.business_name}`;
+                 // ✅ FIX: Display provider image in the navbar
+                const defaultProviderPlaceholder = 'https://placehold.co/40x40/cccccc/000000?text=P';
+                navProviderImage.src = loggedInProvider.image || defaultProviderPlaceholder;
+                navProviderImage.alt = `${loggedInProvider.business_name}'s Profile`;
+
+                welcomeContainer.classList.add('hidden');
+                searchContainer.classList.add('hidden');
+                providersContainer.classList.remove('hidden');
+                providerHeader.classList.remove('hidden');
+                renderProviders([loggedInProvider]); // Show only the logged-in provider's card
+            } 
+        }
+
+
+        /**
+         * Checks local storage for a logged-in user and restores the session.
+         */
+        function initializeState() {
+            const user = localStorage.getItem('loggedInUser');
+            const provider = localStorage.getItem('loggedInProvider');
+
+            if (user) {
+                loggedInUser = JSON.parse(user);
+            } else if (provider) {
+                loggedInProvider = JSON.parse(provider);
+            }
+            
+            // 1. Get location first
+            getUserLocation().then(() => {
+                // 2. Then update the UI based on the restored state (which triggers the initial provider fetch)
+                updateUIForAuth();
+            });
+        }
+        
+        /**
+         * Handles closing the chat modal.
+         */
+        function closeChatModal() {
+            chatModal.classList.remove('show');
+            clearInterval(chatPollingInterval);
+            currentChatRecipient = null;
+        }
+        
+        // ✅ FIX: Autocomplete logic for registration district field
+        function updateDistrictDatalist() {
+            const searchText = registerLocationInput.value.toLowerCase().trim();
+            
+            // Clear current options
+            districtListDatalist.innerHTML = ''; 
+
+            // Filter districts based on input
+            const filteredDistricts = districtNames.filter(name => 
+                name.toLowerCase().startsWith(searchText)
+            );
+
+            // Add options to the datalist
+            filteredDistricts.forEach(district => {
+                const option = document.createElement('option');
+                option.value = district;
+                districtListDatalist.appendChild(option);
+            });
+        }
+
+
+        // --- Event Listeners and Initial Render ---
+        
+        // Use input event for instant filtering/sorting based on search term/location
+        searchInput.addEventListener('input', filterProviders);
+        prevButton.addEventListener('click', prevImage);
+        nextButton.addEventListener('click', nextImage);
+        
+        // ✅ FIX: Add input listener for district autocomplete
+        registerLocationInput.addEventListener('input', updateDistrictDatalist);
+
+
+        // Login/Registration buttons
+        loginButton.addEventListener('click', () => { loginModal.classList.add('show'); });
+        userLoginButton.addEventListener('click', () => { userLoginModal.classList.add('show'); });
+        registerButton.addEventListener('click', () => { providerRegisterModal.classList.add('show'); });
+        showUserRegisterButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            userLoginModal.classList.remove('show');
+            userRegisterModal.classList.add('show');
+        });
+        
+        // Logged-in user actions
+        viewBookingsButton.addEventListener('click', showBookingsModal);
+        userBookingsButton.addEventListener('click', showUserBookingsModal);
+        editProfileButton.addEventListener('click', showEditProfileModal);
+        userLogoutButton.addEventListener('click', handleLogout); // User Logout
+        providerLogoutButton.addEventListener('click', handleLogout); // Provider Logout
+
+        // Modal close buttons
+        closeLoginModalButton.addEventListener('click', () => loginModal.classList.remove('show'));
+        closeUserLoginModalButton.addEventListener('click', () => userLoginModal.classList.remove('show'));
+        closeUserRegisterModalButton.addEventListener('click', () => userRegisterModal.classList.remove('show'));
+        closeProviderRegisterModalButton.addEventListener('click', () => providerRegisterModal.classList.remove('show'));
+        closeProviderDetailsModalButton.addEventListener('click', () => providerDetailsModal.classList.remove('show'));
+        closeEditProfileButton.addEventListener('click', () => providerEditModal.classList.remove('show'));
+        closeBookingsModalButton.addEventListener('click', () => bookingsModal.classList.remove('show'));
+        closeUserBookingsModalButton.addEventListener('click', () => userBookingsModal.classList.remove('show'));
+        closeRatingModalButton.addEventListener('click', () => ratingModal.classList.remove('show'));
+        closeMessageBoxButton.addEventListener('click', () => messageBox.classList.remove('show'));
+        closeChatModalButton.addEventListener('click', closeChatModal);
+
+        // Form submissions
+        providerLoginForm.addEventListener('submit', handleLogin); // Provider Login
+        userLoginForm.addEventListener('submit', handleUserLogin); // User Login
+        providerRegisterForm.addEventListener('submit', handleRegistration); // Provider Registration
+        userRegisterForm.addEventListener('submit', handleUserRegistration); // User Registration
+        editProfileForm.addEventListener('submit', handleUpdateProfile);
+        
+        // Gemini button listener is now enabled
+        generateDescriptionButton.addEventListener('click', generateDescription);
+        
+        ratingForm.addEventListener('submit', handleRating);
+        chatForm.addEventListener('submit', sendMessage);
+
+        window.onload = initializeState;
+    </script>
+</body>
+</html>
